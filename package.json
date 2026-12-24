@@ -1,0 +1,26 @@
+{
+  "name": "tt-lite-mod",
+  "appName": "TizenTube+",
+  "version": "1.15.6",
+  "description": "Fork of TizenTube 1.15.2 (ad-free YouTube for Tizen TVs) with a stronger ad filter and lighter defaults for old TVs.",
+  "packageType": "mods",
+  "websiteURL": "https://youtube.com/tv?additionalDataUrl=http%3A%2F%2Flocalhost%3A8085%2Fdial%2Fapps%2FYouTube",
+  "main": "dist/userScript.js",
+  "author": "Reis Can (original); fork",
+  "serviceFile": "dist/service.js",
+  "keys": [
+    "MediaPlayPause",
+    "MediaPlay",
+    "MediaPause",
+    "MediaStop",
+    "MediaFastForward",
+    "MediaRewind",
+    "MediaTrackNext",
+    "MediaTrackPrevious"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/reisxd/TizenTube.git"
+  },
+  "license": "GPL-3.0-only"
+}
