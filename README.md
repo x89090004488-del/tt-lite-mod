@@ -17,3 +17,11 @@ Source: `src/resume-recovery.js`; prepended to the existing distribution.
 Tests: `node test/resume-recovery.test.js`.
 TV playback verification is still required; automated tests simulate visibility
 and media state and do not emulate Samsung's media engine.
+
+## 1.15.8: reliable position restoration
+
+Sample the position while visible so teardown cannot erase the last sample.
+Wait through temporary bootstrap routes and match media duration before seeking.
+Prefer YouTube's seekTo API, support empty HTML seekable ranges, and retain the
+pending position until three consecutive checks confirm it. Retry a seek that
+YouTube resets. Tests cover these cases; physical-TV confirmation is pending.

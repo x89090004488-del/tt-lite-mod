@@ -5,6 +5,7 @@
   'use strict';
   if (window.__ttResumeRecovery) return;
   window.__ttResumeRecovery = true;
+  var recent = null, restoring = false;
   var key = 'tt.resume.v1', reloadKey = 'tt.resume.lastReload', lastReload = 0, hiddenAt = null, saved = null, timer = null;
   try { lastReload = Number(sessionStorage.getItem(reloadKey)) || 0; } catch (e) {}
   function route() { return location.pathname + location.search + location.hash; }
@@ -14,14 +15,23 @@
   function snapshot() {
     var v = document.querySelector('video');
     return { route: route(), at: Date.now(), position: v && isFinite(v.currentTime) ? v.currentTime : 0,
-      paused: !v || v.paused, restorable: !!(v && isFinite(v.duration) && v.duration > 0) };
+      duration: v && v.duration, paused: !v || v.paused, restorable: !!(v && isFinite(v.duration) && v.duration > 0) };
   }
   function visible() {
     return !document.hidden && document.visibilityState !== 'hidden';
   }
+  function remember() {
+    if (!visible() || restoring) return;
+    var state = snapshot();
+    if (state.restorable) recent = state;
+  }
+  remember();
+  setInterval(remember, 1000);
   function changed() {
     if (!visible()) {
-      if (hiddenAt === null) { hiddenAt = Date.now(); saved = snapshot(); }
+      if (hiddenAt === null) { hiddenAt = Date.now(); saved = snapshot();
+        if (recent && recent.route === saved.route && Date.now() - recent.at < 5000 &&
+            (!saved.restorable || (saved.position === 0 && recent.position > 1))) saved = recent; }
       if (timer !== null) { clearTimeout(timer); timer = null; }
       return;
     }
@@ -43,26 +53,35 @@
       location.reload();
     }, 100);
   }
+  if (window.addEventListener) window.addEventListener('visibilitychange', changed, true);
   document.addEventListener('visibilitychange', changed, true);
   var pending = read();
   if (!pending) return;
-  clear();
-  if (pending.route !== route() || Date.now() - pending.at > 120000 || !pending.restorable) return;
-  var attempts = 0;
+  if (Date.now() - pending.at > 120000 || !pending.restorable) { clear(); return; }
+  restoring = true;
+  var attempts = 0, stable = 0;
+  function done() { restoring = false; clear(); clearInterval(restore); }
   var restore = setInterval(function () {
+    if (++attempts > 120) { done(); return; }
+    if (!visible() || pending.route !== route()) return;
     var v = document.querySelector('video');
-    if (pending.route !== route() || ++attempts > 120) { clearInterval(restore); return; }
     if (!v || v.readyState < 1 || !isFinite(v.duration) || v.duration <= 0) return;
-    // Seeking is only safe once the media exposes the requested range.
-    var target = Math.min(pending.position, Math.max(0, v.duration - 1)), ready = false;
-    for (var i = 0; i < v.seekable.length; i++) {
-      if (target >= v.seekable.start(i) && target <= v.seekable.end(i)) ready = true;
-    }
-    if (!ready && target > 0) return;
-    try {
-      v.currentTime = target;
+    // Avoid applying the main video's position to a short preroll.
+    if (pending.duration && Math.abs(v.duration - pending.duration) > 3) return;
+    var target = Math.min(pending.position, Math.max(0, v.duration - 1));
+    if (Math.abs(v.currentTime - target) < 3) {
       if (pending.paused) v.pause();
-      clearInterval(restore);
+      if (++stable >= 3) done();
+      return;
+    }
+    stable = 0;
+    try {
+      // Tizen's seekable range may be empty even when YouTube can seek.
+      // Prefer YouTube's player API; retry until playback confirms the seek.
+      var player = document.querySelector('.html5-video-player');
+      if (player && typeof player.seekTo === 'function') player.seekTo(target, true);
+      else v.currentTime = target;
+      if (pending.paused) v.pause();
     } catch (e) {}
   }, 500);
 })();
