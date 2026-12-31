@@ -25,3 +25,13 @@ Wait through temporary bootstrap routes and match media duration before seeking.
 Prefer YouTube's seekTo API, support empty HTML seekable ranges, and retain the
 pending position until three consecutive checks confirm it. Retry a seek that
 YouTube resets. Tests cover these cases; physical-TV confirmation is pending.
+
+## 1.15.9: cast to the installed GitHub module
+
+The DIAL receiver incorrectly launched the removed npm/@foxreis/tizentube module.
+It now targets gh/x89090004488-del/tt-lite-mod. If TizenBrew is already running,
+send its app-control payload and relaunch-in-debug events through its local
+control socket, preserving the phone's launch payload. Cold launches use normal
+Tizen app control. Do not log pairing payloads. Service changes require a full
+TV restart. Tested with mocked cold/warm Tizen launch paths; phone casting on
+the actual TV remains to be verified.
